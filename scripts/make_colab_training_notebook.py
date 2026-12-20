@@ -7,10 +7,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def build():
-    notebook = json.loads((ROOT/'notebooks/fraud_lab_colab_data.ipynb').read_text(encoding='utf-8'))
+    notebook = json.loads((ROOT/'notebooks/oddmark_colab_data.ipynb').read_text(encoding='utf-8'))
     cells = notebook['cells'][:2]
     cells[0]['source'] = [
-        '# Fraud Lab — TabM 학습\n\n',
+        '# Oddmark — TabM 학습\n\n',
         '무료 T4 런타임을 선택합니다. Drive·유료 서비스는 사용하지 않습니다.\n\n',
         'Colab 왼쪽 **파일 → 세션 저장소에 업로드**에서 준비한 retained ZIP을 올립니다.\n',
         '아래 `DOMAIN`은 카드 `card`, 이체 `bank` 중 하나를 지정합니다.\n',
@@ -57,7 +57,7 @@ def build():
     notebook['cells'] = cells
     notebook['metadata']['accelerator'] = 'GPU'
     notebook['metadata'].setdefault('colab', {})['gpuType'] = 'T4'
-    target = ROOT/'notebooks/fraud_lab_colab_train.ipynb'
+    target = ROOT/'notebooks/oddmark_colab_train.ipynb'
     target.write_text(json.dumps(notebook, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
     work = ROOT/'data/work-state/colab-c3-20261015'
     work.mkdir(parents=True, exist_ok=True)

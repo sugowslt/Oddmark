@@ -98,7 +98,7 @@ def verify(export_root, bundle_root):
     state['c2_complete'] = {'report':'data/work-state/colab-c2-source-audit-20261015/C2-completion.json',
                             'export_root':str(export_root.relative_to(ROOT)).replace('\\','/'),
                             'bundle_index':str((bundle_root/'bundle-index.json').relative_to(ROOT)).replace('\\','/'),
-                            'notebook':'notebooks/fraud_lab_colab_data.ipynb',
+                            'notebook':'notebooks/oddmark_colab_data.ipynb',
                             'cloud_upload_and_parity_still_required_in_C3':True}
     state['c2_execution'] = {'status':'completed_local_preparation','card_export_complete':True,
                              'bank_export_complete':True,'bank_export_running':False,

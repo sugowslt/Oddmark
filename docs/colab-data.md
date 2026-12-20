@@ -44,7 +44,7 @@ AI Hub 71925에서 내려받은 카드·이체 합성데이터를 사용한다. 
 
 각 배열의 행 수·형태·자료형·SHA-256과 시간 경계, 특징 순서, 전체 행의 전처리 후 유한값을 확인한다. ZIP 묶음은 원본의 해시와 시간 규칙을 포함한다. 압축을 풀 때 선언한 파일만 새 폴더에 쓰고 해시를 확인한다. 메모리 매핑으로 필요한 배치만 읽으며 전체 원본 CSV를 Colab RAM에 올리지 않는다.
 
-[`fraud_lab_colab_data.ipynb`](../notebooks/fraud_lab_colab_data.ipynb)은 준비한 ZIP 한 개를 직접 업로드하고 로컬과 같은 전처리 결과가 나오는지 확인한다. 이 노트북은 CPU에서 검증만 수행하며 학습을 시작하지 않는다. Colab에서 실행한 결과와 로컬 검증은 별도로 기록한다. `/content`의 파일은 세션 종료 시 사라질 수 있으므로 결과와 체크포인트를 내려받아야 한다.
+[`oddmark_colab_data.ipynb`](../notebooks/oddmark_colab_data.ipynb)은 준비한 ZIP 한 개를 직접 업로드하고 로컬과 같은 전처리 결과가 나오는지 확인한다. 이 노트북은 CPU에서 검증만 수행하며 학습을 시작하지 않는다. Colab에서 실행한 결과와 로컬 검증은 별도로 기록한다. `/content`의 파일은 세션 종료 시 사라질 수 있으므로 결과와 체크포인트를 내려받아야 한다.
 
 구현은 [`transaction_history_features.py`](../scripts/transaction_history_features.py), [`build_colab_data.py`](../scripts/build_colab_data.py), [`tabular_preprocessing.py`](../scripts/tabular_preprocessing.py), [`colab_data_bundle.py`](../scripts/colab_data_bundle.py)에 둔다. 같은 특징 계산과 전처리를 서버에서 재사용하고, 서버와 학습 입력이 실제로 일치하는지는 C6에서 확인한다.
 

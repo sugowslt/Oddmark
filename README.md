@@ -1,6 +1,6 @@
-# Fraud Lab
+# Oddmark
 
-Fraud Lab은 새 카드 결제와 계좌이체의 이상 징후를 찾는 웹 대시보드입니다. Kotlin·Spring Boot 서버가 이전 거래를 조회하면, Python이 카드에는 TabM, 이체에는 HGB를 적용해 이상 점수를 계산합니다. 거래와 판별 결과는 H2에 저장합니다.
+Oddmark는 새 카드 결제와 계좌이체의 이상 징후를 찾는 웹 대시보드입니다. Kotlin·Spring Boot 서버가 이전 거래를 조회하면, Python이 카드에는 TabM, 이체에는 HGB를 적용해 이상 점수를 계산합니다. 거래와 판별 결과는 H2에 저장합니다.
 
 **카드 결제**에서는 결제 일시·업종·금액을 입력하고, 시연용 결제수단을 확인합니다. **계좌이체**에서는 이체 일시·금액·방식·수취처를 입력합니다. 판별 결과에는 경보 여부, 모델 점수, 적용 기준, 검토 사유가 표시됩니다. **판별 이력**에서 거래를 다시 열면 당시 결과와 참조 이력을 확인할 수 있습니다.
 
@@ -19,8 +19,8 @@ Fraud Lab은 새 카드 결제와 계좌이체의 이상 징후를 찾는 웹 �
 Windows PowerShell, Python 3.14, JDK 17이 필요합니다. 첫 실행에는 Python 패키지와 Gradle 의존성을 내려받으므로 인터넷 연결이 필요합니다.
 
 ```powershell
-git clone https://github.com/sugowslt/Fraud_Lab.git
-cd Fraud_Lab
+git clone https://github.com/sugowslt/Oddmark.git
+cd Oddmark
 python scripts\run_demo.py
 ```
 
@@ -53,7 +53,7 @@ Kotlin과 Python은 별도 서버로 실행됩니다. 두 서버는 HTTP로 JSON
 
 ```mermaid
 flowchart LR
-    accTitle: Fraud Lab의 거래 판별 흐름
+    accTitle: Oddmark의 거래 판별 흐름
     Input["1. 거래 입력<br/>웹 대시보드"]
     History["2. 과거 이력 조회<br/>Kotlin · H2"]
     Score["3. 이상 점수 계산<br/>Python · TabM / HGB"]

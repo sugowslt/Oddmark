@@ -20,7 +20,7 @@ def build(index_path, destination):
         if kind=='code':
             item.update(execution_count=None, outputs=[])
         cells.append(item)
-    cell('markdown', '# Fraud Lab — 학습 입력 검증\n\n'
+    cell('markdown', '# Oddmark — 학습 입력 검증\n\n'
          '무료 Colab의 **CPU 런타임**으로 실행합니다. 이 노트북은 모델을 학습하지 않습니다.\n'
          'Drive 연결·계정 권한·외부 API·유료 자원을 사용하지 않습니다.\n\n'
          '1. 아래 업로드 셀에서 준비한 ZIP 한 개를 선택합니다. 원본 CSV는 업로드하지 않습니다.\n'

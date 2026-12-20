@@ -1,6 +1,6 @@
 # 무료 Colab 실행 환경
 
-[`fraud_lab_colab_runtime.ipynb`](../notebooks/fraud_lab_colab_runtime.ipynb)는 TabM·CatBoost 재학습을 위한 실행 환경을 준비한다. 고정 난수로 생성한 입력으로 GPU 속도·메모리와 저장·복원을 확인한다. 금융 데이터 학습이나 이상거래 탐지 성능을 측정하는 노트북은 아니다.
+[`oddmark_colab_runtime.ipynb`](../notebooks/oddmark_colab_runtime.ipynb)는 TabM·CatBoost 재학습을 위한 실행 환경을 준비한다. 고정 난수로 생성한 입력으로 GPU 속도·메모리와 저장·복원을 확인한다. 금융 데이터 학습이나 이상거래 탐지 성능을 측정하는 노트북은 아니다.
 
 ## 실행 순서
 

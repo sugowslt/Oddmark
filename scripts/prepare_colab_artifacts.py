@@ -40,7 +40,7 @@ def prepare(export_root, output_root, validation_root):
         print(json.dumps({'domain':domain,'variant':variant,'bytes':item['bytes'],'status':record['status']}),flush=True)
     index = output_root/'bundle-index.json'
     write_json(index,{'bundles':bundles,'paid_services_used':False,'drive_required':False})
-    notebook_path = ROOT/'notebooks/fraud_lab_colab_data.ipynb'
+    notebook_path = ROOT/'notebooks/oddmark_colab_data.ipynb'
     notebook_info = build_notebook(index,notebook_path)
     notebook = json.loads(notebook_path.read_text(encoding='utf-8'))
     for cell in notebook['cells']:

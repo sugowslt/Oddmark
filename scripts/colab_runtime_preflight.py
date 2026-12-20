@@ -282,9 +282,9 @@ def main(run_dir):
     profile = {"precision": bench["selected"]["precision"], "batch_size": bench["selected"]["batch_size"],
                "torch_compile": False, "cpu_threads": torch.get_num_threads(), "num_workers": 0,
                "pin_memory": True, "non_blocking_transfer": True, "evaluation_inference_mode": True,
-               "local_data_root": "/content/fraud-lab/data", "checkpoint_interval_seconds": 300,
+               "local_data_root": "/content/oddmark/data", "checkpoint_interval_seconds": 300,
                "checkpoint_at_epoch_end": True, "checkpoint_before_exit": True,
-               "drive_folder": "FraudLab/colab-runs", "requires_persistent_checkpoint_before_training": True,
+               "drive_folder": "Oddmark/colab-runs", "requires_persistent_checkpoint_before_training": True,
                "catboost_task_type": "GPU", "catboost_gpu_ram_part": 0.6,
                "paid_services_allowed": False, "paid_fallback": False,
                "real_data_speed_and_accuracy_recheck_required": True}

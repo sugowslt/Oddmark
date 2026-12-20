@@ -74,9 +74,9 @@ Colab에서 학습한 모델·전처리·특징 순서·경보 기준·평가 �
 
 ## 무료 Colab 연결 점검
 
-추가 실행 설정은 [무료 Colab 실행 환경](colab-runtime.md)과 [`fraud_lab_colab_runtime.ipynb`](../notebooks/fraud_lab_colab_runtime.ipynb)을 사용한다. T4에서 정밀도·배치 크기 후보 6개와 TabM 재개·CatBoost GPU 저장 복원 검사를 완료했다. 선택된 FP16·배치 2,048은 환경 설정 후보이며, 실제 데이터 학습에서는 속도와 검증 성능을 다시 확인한다.
+추가 실행 설정은 [무료 Colab 실행 환경](colab-runtime.md)과 [`oddmark_colab_runtime.ipynb`](../notebooks/oddmark_colab_runtime.ipynb)을 사용한다. T4에서 정밀도·배치 크기 후보 6개와 TabM 재개·CatBoost GPU 저장 복원 검사를 완료했다. 선택된 FP16·배치 2,048은 환경 설정 후보이며, 실제 데이터 학습에서는 속도와 검증 성능을 다시 확인한다.
 
-[`fraud_lab_colab_setup.ipynb`](../notebooks/fraud_lab_colab_setup.ipynb)을 Colab의 **노트 업로드**로 연다. 무료 관리형 런타임에 연결해 위에서부터 실행한다.
+[`oddmark_colab_setup.ipynb`](../notebooks/oddmark_colab_setup.ipynb)을 Colab의 **노트 업로드**로 연다. 무료 관리형 런타임에 연결해 위에서부터 실행한다.
 
 - TabM 0.0.3, CatBoost 1.2.10, rtdl-num-embeddings 0.0.12를 고정한다. PyTorch와 CUDA는 Colab 기본 환경을 사용하고 실제 버전을 보고서에 기록한다.
 - 고정된 난수 입력 64개로 TabM의 최적화 상태 복원과 CatBoost의 저장·복원 점수를 확인한다. 금융 데이터의 학습이나 성능 검증이 아니다.

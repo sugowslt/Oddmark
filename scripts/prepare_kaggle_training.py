@@ -13,9 +13,9 @@ def build(destination):
     registry = json.loads((ROOT/'data/work-state/kaggle-training-20261017/inputs/training-inputs.json').read_text(encoding='utf-8'))
     verified = json.loads((ROOT/'data/work-state/kaggle-setup-20261017/batch-preflight-verified.json').read_text(encoding='utf-8'))
     expected_environment = verified['report']['TabM_next_update']['environment']
-    notebook = json.loads((ROOT/'notebooks/fraud_lab_kaggle_setup.ipynb').read_text(encoding='utf-8'))
+    notebook = json.loads((ROOT/'notebooks/oddmark_kaggle_setup.ipynb').read_text(encoding='utf-8'))
     cells = [notebook['cells'][0], *notebook['cells'][1:3]]
-    cells[0]['source'] = ['# Fraud Lab: controlled TabM training\n\n',
+    cells[0]['source'] = ['# Oddmark: controlled TabM training\n\n',
         'Private, free-T4 training. One domain and one A/B/C candidate per run; at most 1,200 seconds of training-loop budget. Validation, checkpointing and packaging can add overhead.\n\n',
         'Fit uses every registered fit row. Only development selects checkpoints. Calibration/evaluation row arrays and old model weights are absent. Original contract metadata retains holdout parity probes; the trainer does not use them.\n\n',
         'Attach the verified code dataset and the approved private input dataset. Financial data transfer to Kaggle must be approved before upload. RUN_TRAINING defaults to False. No paid fallback, Drive connection or automatic job scheduling.\n']
@@ -56,7 +56,7 @@ validation={'status':'passed','domains':VERIFIED_INPUTS,'financial_model_fits':0
     'calibration_or_evaluation_row_arrays_accessed':False,'training_enabled':RUN_TRAINING,
     'python':platform.python_version(),'packages':{n:importlib.metadata.version(n) for n in ('numpy','torch','tabm','rtdl-num-embeddings','catboost')},
     'run_type':__import__('os').environ.get('KAGGLE_KERNEL_RUN_TYPE')}
-validation_path=Path('/kaggle/working/fraud-lab')/('input-validation-'+uuid.uuid4().hex[:8]+'.json')
+validation_path=Path('/kaggle/working/oddmark')/('input-validation-'+uuid.uuid4().hex[:8]+'.json')
 validation_path.parent.mkdir(parents=True,exist_ok=True)
 validation_path.write_text(json.dumps(validation,indent=2)+'\\n')
 print('KAGGLE_GOAL_INPUT_VALIDATION',json.dumps(validation))
@@ -81,7 +81,7 @@ else:
                if hashlib.sha256(p.read_bytes()).hexdigest()==registered['manifest_sha256']]
     if len(manifests)!=1:
         raise ValueError('Attach exactly one approved matching domain input dataset')
-    work=Path('/kaggle/working/fraud-lab')/('goal-'+DOMAIN+'-'+CANDIDATE+'-'+uuid.uuid4().hex[:8])
+    work=Path('/kaggle/working/oddmark')/('goal-'+DOMAIN+'-'+CANDIDATE+'-'+uuid.uuid4().hex[:8])
     inputs,_=verify_mount(manifests[0].parent,registered['manifest_sha256'],DOMAIN)
     output=work/'model'
     if RESUME_ARCHIVE is not None:
@@ -108,4 +108,4 @@ else:
 
 
 if __name__ == '__main__':
-    print(json.dumps(build(ROOT/'notebooks/fraud_lab_kaggle_train.ipynb'),indent=2))
+    print(json.dumps(build(ROOT/'notebooks/oddmark_kaggle_train.ipynb'),indent=2))

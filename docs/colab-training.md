@@ -1,6 +1,6 @@
 # TabM 학습과 재개
 
-[`fraud_lab_colab_train.ipynb`](../notebooks/fraud_lab_colab_train.ipynb)은 검증된 C2 입력으로 카드·이체 TabM을 각각 학습한다. Colab의 무료 T4 런타임을 사용하며 Drive, 외부 추론 API, 유료 자원은 연결하지 않는다. 데이터는 제공기관과 합의한 전송 범위 안에서만 사용한다.
+[`oddmark_colab_train.ipynb`](../notebooks/oddmark_colab_train.ipynb)은 검증된 C2 입력으로 카드·이체 TabM을 각각 학습한다. Colab의 무료 T4 런타임을 사용하며 Drive, 외부 추론 API, 유료 자원은 연결하지 않는다. 데이터는 제공기관과 합의한 전송 범위 안에서만 사용한다.
 
 ## 실행
 

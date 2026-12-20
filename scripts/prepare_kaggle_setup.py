@@ -26,7 +26,7 @@ def build(destination, notebook):
                 'files': {n: {'bytes': len(data), 'sha256': digest(data)} for n, data in payload.items()}}
     manifest_bytes = (json.dumps(manifest, sort_keys=True, indent=2)+'\n').encode()
     destination.mkdir(parents=True)
-    archive = destination/'fraud-lab-kaggle-setup-code-v1.zip'
+    archive = destination/'oddmark-kaggle-setup-code-v1.zip'
     with zipfile.ZipFile(archive, 'x', zipfile.ZIP_DEFLATED, compresslevel=1) as z:
         for name, data in payload.items():
             z.writestr(name, data)
@@ -39,8 +39,10 @@ if not Path('/kaggle/working').is_dir():
 EXPECTED = __EXPECTED__
 ZIP_SHA256 = '__ZIP_SHA__'
 MANIFEST_SHA256 = '__MANIFEST_SHA__'
-filename = 'fraud-lab-kaggle-setup-code-v1.zip'
+filename = 'oddmark-kaggle-setup-code-v1.zip'
 archives = list(Path('/kaggle/input').rglob(filename))
+if not archives:
+    archives = list(Path('/kaggle/input').rglob('*-kaggle-setup-code-v1.zip'))
 manifests = list(Path('/kaggle/input').rglob('package-manifest.json'))
 if len(archives) == 1:
     data = archives[0].read_bytes()
@@ -59,7 +61,7 @@ else:
 assert hashlib.sha256(content['package-manifest.json']).hexdigest() == MANIFEST_SHA256
 for name, item in EXPECTED.items():
     assert len(content[name]) == item['bytes'] and hashlib.sha256(content[name]).hexdigest() == item['sha256']
-CODE = Path('/kaggle/working/fraud-lab')/('setup-code-'+MANIFEST_SHA256[:12])
+CODE = Path('/kaggle/working/oddmark')/('setup-code-'+MANIFEST_SHA256[:12])
 CODE.mkdir(parents=True,exist_ok=True)
 for name, data in content.items():
     target = CODE/name
@@ -76,13 +78,13 @@ print('SETUP_CODE_VERIFIED',len(EXPECTED),'files; financial data and model weigh
 '''.replace('__EXPECTED__', repr(manifest['files'])).replace('__ZIP_SHA__', archive_digest).replace('__MANIFEST_SHA__', digest(manifest_bytes))
     dependency_cell = "import kaggle_setup_runtime as setup\nprint('PINNED_PACKAGES',setup.dependencies())\n"
     tests_cell = "import subprocess,sys\nsubprocess.run([sys.executable,'-m','unittest','discover','-s',str(CODE),'-p','test_tabm_goal_*.py','-v'],check=True)\n"
-    run_cell = "receipt = setup.run()\nprint(receipt)\n"
+    run_cell = "receipt = setup.run(output_root=CODE.parent)\nprint(receipt)\n"
     def md(text):
         return {'cell_type': 'markdown', 'metadata': {}, 'source': text.splitlines(keepends=True)}
     def code(text):
         return {'cell_type': 'code', 'execution_count': None, 'metadata': {}, 'outputs': [], 'source': text.splitlines(keepends=True)}
     n = {'nbformat': 4, 'nbformat_minor': 5, 'metadata': {'kernelspec': {'display_name': 'Python 3', 'language': 'python', 'name': 'python3'}},
-         'cells': [md('# Fraud Lab: Kaggle setup\n\nSynthetic environment and checkpoint verification only. No financial data, financial model fitting, Drive connection, billing configuration, or paid APIs.\n\nKeep both notebook and attached code dataset private. Select the free T4 accelerator in Kaggle settings. Attach the matching code bundle as input. Run from the first cell; stop on any error.\n'),
+         'cells': [md('# Oddmark: Kaggle setup\n\nSynthetic environment and checkpoint verification only. No financial data, financial model fitting, Drive connection, billing configuration, or paid APIs.\n\nKeep both notebook and attached code dataset private. Select the free T4 accelerator in Kaggle settings. Attach the matching code bundle as input. Run from the first cell; stop on any error.\n'),
                    code(loader), code(dependency_cell), code(tests_cell), code(run_cell),
                    md('Successful output contains the measured environment, three next-update restoration checks, six synthetic full-loop/ZIP restoration comparisons, and a CatBoost GPU save/load check.\n\nUse Save Version → Save & Run All for a fresh batch session. Download the resulting ZIP from the output files. Passing this setup does not establish fraud-detection performance or authorize uploading financial data.\n')]}
     for i, cell in enumerate(n['cells']):

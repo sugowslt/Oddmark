@@ -14,10 +14,10 @@ AI Hub 원본 거래, 원본에서 추출한 재생용 거래, 입력 특징 배
 
 공개하지 않는 원본 거래 표본·특징 응답·상세 진단 보고서를 직접 읽는 아래 검증 파일은 로컬에 보존하고 공개본에서 제외했습니다. 이는 해당 검증이 통과했거나 동일하게 재현된다는 주장이 아닙니다. 학습과 전체 모델 검증에는 별도 승인된 데이터 및 모델 파일이 필요합니다.
 
-- `server/src/test/kotlin/com/sugowslt/fraudlab/fiveclass/CardFiveClassArrivalTest.kt`
-- `server/src/test/kotlin/com/sugowslt/fraudlab/fiveclass/CardFiveClassCandidateTest.kt`
-- `server/src/test/kotlin/com/sugowslt/fraudlab/fiveclass/CardFiveClassClientTest.kt`
-- `server/src/test/kotlin/com/sugowslt/fraudlab/fiveclass/CardFiveClassObservedCaptureTest.kt`
+- `server/src/test/kotlin/com/sugowslt/oddmark/fiveclass/CardFiveClassArrivalTest.kt`
+- `server/src/test/kotlin/com/sugowslt/oddmark/fiveclass/CardFiveClassCandidateTest.kt`
+- `server/src/test/kotlin/com/sugowslt/oddmark/fiveclass/CardFiveClassClientTest.kt`
+- `server/src/test/kotlin/com/sugowslt/oddmark/fiveclass/CardFiveClassObservedCaptureTest.kt`
 - `server/src/test/resources/card-fiveclass/golden-vector.json`
 - `server/src/test/resources/card-fiveclass/provenance.json`
 - `server/src/test/resources/card-fiveclass/recorded-response-0.json`
