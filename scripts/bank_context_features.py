@@ -158,32 +158,60 @@ def validate_prior_summary(transaction: dict, summary: dict, history: list[dict]
         raise ValueError("lastRecipientDate must match recipientCount")
     if dates["lastRecipientDate"] and not dates["firstDate"] <= dates["lastRecipientDate"] <= dates["lastDate"]:
         raise ValueError("lastRecipientDate lies outside observed sender history")
-    if count < len(history):
-        raise ValueError("priorSummary.senderCount is smaller than detailed history")
-    if history:
-        raw_sum = sum(event["거래금액"] for event in history)
-        if summary["senderAmountSum"] + 1e-6 < raw_sum or summary["senderAmountMax"] + 1e-6 < max(event["거래금액"] for event in history):
-            raise ValueError("priorSummary amount is inconsistent with detailed history")
-        if dates["firstDate"] > min(event["date"] for event in history) or dates["lastDate"] < max(event["date"] for event in history):
-            raise ValueError("priorSummary date range excludes detailed history")
-        recent_counts = {
-            "distinctRecipients": len({(event["입금금융회사일련번호"], event["입금계좌일련번호"])
-                                       if scoped_institutions else event["입금계좌일련번호"] for event in history}),
-            "recipientCount": sum(event["입금계좌일련번호"] == transaction["입금계좌일련번호"] and
-                                  (not scoped_institutions or event["입금금융회사일련번호"] == transaction["입금금융회사일련번호"])
-                                  for event in history),
-            "recipientBankCount": sum(event["입금금융회사일련번호"] == transaction["입금금융회사일련번호"] for event in history),
-            "sameChannelCount": sum(event["매체구분"] == transaction["매체구분"] for event in history),
-            "sameFundCount": sum(event["자금구분"] == transaction["자금구분"] for event in history),
-        }
-        if any(summary[name] < observed for name, observed in recent_counts.items()):
-            raise ValueError("priorSummary category counts exclude detailed history")
-        if count == len(history):
-            if any(summary[name] != observed for name, observed in recent_counts.items()) or not math.isclose(
-                summary["senderAmountSum"], raw_sum, rel_tol=1e-12, abs_tol=1e-6
-            ):
-                raise ValueError("priorSummary differs from its complete detailed history")
+    _reconcile_history(transaction, summary, dates, history, scoped_institutions)
     return summary
+
+
+def _reconcile_history(transaction, summary, dates, history, scoped_institutions):
+    """H2 sends every row in [day - 90, day), but only aggregates for older transfers."""
+    older_count = summary["senderCount"] - len(history)
+    if older_count < 0:
+        raise ValueError("priorSummary.senderCount is smaller than detailed history")
+
+    def recent(day):
+        return day if day is not None and (transaction["date"] - day).days <= HISTORY_DAYS else None
+
+    if older_count:
+        if recent(dates["firstDate"]) is not None:
+            raise ValueError("priorSummary implies missing recent transfers")
+    elif dates["firstDate"] != min((row["date"] for row in history), default=None):
+        raise ValueError("priorSummary.firstDate differs from the complete history")
+    if recent(dates["lastDate"]) != max((row["date"] for row in history), default=None):
+        raise ValueError("priorSummary.lastDate disagrees with recent history")
+
+    def recipient(row):
+        account = row["입금계좌일련번호"]
+        return (row["입금금융회사일련번호"], account) if scoped_institutions else account
+
+    target = recipient(transaction)
+    visits = [row["date"] for row in history if recipient(row) == target]
+    if recent(dates["lastRecipientDate"]) != max(visits, default=None):
+        raise ValueError("priorSummary.lastRecipientDate disagrees with recent history")
+    # Each older transfer can increase any one aggregate by at most one.
+    counts = {
+        "distinctRecipients": len({recipient(row) for row in history}),
+        "recipientCount": len(visits),
+        "recipientBankCount": sum(row["입금금융회사일련번호"] == transaction["입금금융회사일련번호"] for row in history),
+        "sameChannelCount": sum(row["매체구분"] == transaction["매체구분"] for row in history),
+        "sameFundCount": sum(row["자금구분"] == transaction["자금구분"] for row in history),
+    }
+    for name, observed in counts.items():
+        if not observed <= summary[name] <= observed + older_count:
+            raise ValueError(f"priorSummary.{name} disagrees with recent history")
+
+    # If the maximum is absent from the window, an older transfer must account for it.
+    maximum = float(summary["senderAmountMax"])
+    recent_max = max((row["거래금액"] for row in history), default=0.0)
+    if maximum < recent_max or (not older_count and maximum != recent_max):
+        raise ValueError("priorSummary maximum disagrees with recent history")
+    recent_sum = math.fsum(row["거래금액"] for row in history)
+    lower = recent_sum + (maximum if maximum > recent_max else 0.0)
+    upper = recent_sum + older_count * maximum
+    total = summary["senderAmountSum"]
+    # H2 sums decimal amounts before JSON conversion; the scorer adds binary floats.
+    if ((total < lower and not math.isclose(total, lower, rel_tol=1e-15, abs_tol=1e-6)) or
+            (total > upper and not math.isclose(total, upper, rel_tol=1e-15, abs_tol=1e-6))):
+        raise ValueError("priorSummary total disagrees with the available transfer amounts")
 
 
 def normalize_transaction(row: dict, *, exact_fields: bool = True) -> dict:
