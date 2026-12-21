@@ -1,1 +1,1 @@
-rootProject.name = "fraud-lab-server"
+rootProject.name = "oddmark-server"

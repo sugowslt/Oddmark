@@ -31,7 +31,7 @@
   const bankForm = bankGrid.children[1];
 
   header.querySelector('.eyebrow').textContent = '금융거래 이상징후 탐지';
-  header.querySelector('h1').textContent = 'Fraud Lab';
+  header.querySelector('h1').textContent = 'Oddmark';
   header.querySelector('.lead').textContent = '거래별 판별 결과와 입력값을 확인합니다';
 
   cardForm.querySelector('h2').textContent = '카드 판별 결과';

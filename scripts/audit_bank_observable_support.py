@@ -130,7 +130,7 @@ def prepare():
              ROOT / "tests/test_bank_observable_support.py", STATE / "stage27-bank-observable-preflight-20261012.json"]
     files += [ROOT / "scripts" / name for name in ("bank_context_features.py", "bank_context_v2.py", "bank_window_features.py",
                                                     "bank_context_v3_features.py", "bank_window_history_features.py")]
-    files += [ROOT / "server/src/main/kotlin/com/sugowslt/fraudlab" / name for name in
+    files += [ROOT / "server/src/main/kotlin/com/sugowslt/oddmark" / name for name in
               ("BankContextualEventController.kt", "BankGraphEventController.kt", "BankClosedWindowController.kt")]
     files += [ROOT / item["path"] for item in sources]
     guide = (ROOT / "data/source-guides/construction-guide.txt").read_text(encoding="utf-8")
