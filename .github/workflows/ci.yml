@@ -61,6 +61,7 @@ jobs:
             tests
             models
             reports
+            server
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.14'
@@ -82,3 +83,12 @@ jobs:
           tests.test_check_release
       - name: 공개 모델로 시연 점수와 경보 판정 대조
         run: python scripts/check_release.py
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: 검증용 서버 빌드
+        working-directory: server
+        run: sh ./gradlew bootJar --no-daemon --max-workers=2
+      - name: 공개 HGB 연동 및 이체 판정 저장과 재요청 검증
+        run: python scripts/check_hgb_api.py
