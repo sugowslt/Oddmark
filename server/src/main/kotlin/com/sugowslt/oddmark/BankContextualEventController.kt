@@ -20,6 +20,7 @@ import java.util.UUID
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 import kotlin.math.abs
+import kotlin.math.ln1p
 import kotlin.math.max
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.dao.DataIntegrityViolationException
@@ -58,6 +59,7 @@ class BankContextualEventController(
     private val contextual: BankContextualEventRepository,
     private val mapper: ObjectMapper,
     private val alertPolicies: AlertPolicies = AlertPolicies(),
+    @Value("\${fraud.reports-dir:../reports}") private val reportsDir: String = "../reports",
 ) {
     private val reader = mapper.reader().with(JsonNodeFeature.USE_BIG_DECIMAL_FOR_FLOATS)
     private val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build()
@@ -89,6 +91,8 @@ class BankContextualEventController(
         hash: String,
         display: DashboardTransactionDisplay,
     ): ResponseEntity<String> = score(input, requestKey, hash, display)
+
+    internal fun activeModel(): BankContextualModel? = BankContextualModel.read(reportsDir, mapper)
 
     internal fun latestDashboardDate(): LocalDate? =
         contextual.latestDate(DashboardDemoCatalog.bankSourceAccount, DashboardDemoCatalog.bankSourceInstitution)
@@ -134,6 +138,8 @@ class BankContextualEventController(
             if (payload.toByteArray(StandardCharsets.UTF_8).size > MAX_MODEL_BODY_BYTES) {
                 return@withLock error(HttpStatus.PAYLOAD_TOO_LARGE, "Sender history exceeds model request size")
             }
+            val expected = activeModel()
+                ?: return@withLock error(HttpStatus.SERVICE_UNAVAILABLE, "Contextual model report is unavailable")
             val request = HttpRequest.newBuilder(URI.create(modelUrl.trimEnd('/') + "/score/bank/contextual"))
                 .timeout(Duration.ofSeconds(15))
                 .header("Content-Type", MediaType.APPLICATION_JSON_VALUE)
@@ -158,7 +164,7 @@ class BankContextualEventController(
             } catch (exception: JacksonException) {
                 return@withLock error(HttpStatus.BAD_GATEWAY, "Invalid model response")
             }
-            val evidenceValues = validModelResponse(model, input, history, priorSummary)
+            val evidenceValues = validModelResponse(model, expected, input, history, priorSummary)
                 ?: return@withLock error(HttpStatus.BAD_GATEWAY, "Invalid model response")
             val riskScore = model["riskScore"].doubleValue()
             val modelThreshold = model["threshold"].doubleValue()
@@ -313,7 +319,7 @@ class BankContextualEventController(
     }
 
     private fun validModelResponse(
-        model: JsonNode?, transaction: BankContextualTransaction,
+        model: JsonNode?, expectedModel: BankContextualModel, transaction: BankContextualTransaction,
         history: List<BankContextualTransaction>, priorSummary: BankPriorSummary,
     ): Pair<Map<String, Double>, Map<String, Double>>? {
         if (model == null || !model.isObject) return null
@@ -333,10 +339,9 @@ class BankContextualEventController(
             window?.isString != true || context?.isString != true || evidenceType?.isString != true ||
             observed?.isObject != true || snapshot?.isObject != true) return null
         if (!risk.doubleValue().isFinite() || risk.doubleValue() !in 0.0..1.0 ||
-            !threshold.doubleValue().isFinite() || threshold.doubleValue() !in 0.0..1.0 ||
+            threshold.doubleValue() != expectedModel.threshold ||
             alert.booleanValue() != (risk.doubleValue() >= threshold.doubleValue()) ||
-            version.stringValue().isBlank() || version.stringValue().length > 64 ||
-            schema.stringValue() != "bank-context-v1" ||
+            version.stringValue() != expectedModel.version || schema.stringValue() != BankContextualModel.SCHEMA ||
             count.decimalValue().compareTo(BigDecimal.valueOf(history.size.toLong())) != 0 ||
             window.stringValue() != transaction.transactionDate.minusDays(90).format(DATE_FORMAT)) return null
         val expectedContext = if (priorSummary.senderCount == 0L) "cold_start" else "history_provided"
@@ -355,6 +360,19 @@ class BankContextualEventController(
         val values = snapshot.properties().toList()
         if (values.map { it.key }.toSet() != FEATURE_FIELDS ||
             values.any { !it.value.isNumber || !it.value.doubleValue().isFinite() }) return null
+        // Audit only the transaction facts and counts already known to the server.
+        // The Python service owns the learned encodings, ratios and model score.
+        val sameInstitution = if (transaction.sourceInstitution == transaction.destinationInstitution) 1.0 else 0.0
+        if (snapshot["time_bucket"].doubleValue() != transaction.timeBucket.toDouble() ||
+            snapshot["day_of_week"].doubleValue() != (transaction.transactionDate.dayOfWeek.value - 1).toDouble() ||
+            snapshot["same_institution"].doubleValue() != sameInstitution ||
+            snapshot["days_since_sender"].doubleValue() != expectedObserved.getValue("daysSinceLastSender") ||
+            snapshot["days_since_recipient"].doubleValue() != expectedObserved.getValue("daysSinceLastRecipient")) return null
+        // The evidence snapshot preserves doubles even though the scoring vector uses float32.
+        fun matchesLog(name: String, value: Double) = abs(snapshot[name].doubleValue() - ln1p(value)) <= 1e-12
+        if (!matchesLog("amount_log", transaction.amount.toDouble()) ||
+            !matchesLog("recipient_bank_all_count_log", priorSummary.recipientBankCount.toDouble()) ||
+            COUNT_LOG_SOURCES.any { (feature, source) -> !matchesLog(feature, expectedObserved.getValue(source)) }) return null
         return observedValues.associate { it.key to it.value.doubleValue() } to
             values.associate { it.key to it.value.doubleValue() }
     }
@@ -416,6 +434,17 @@ class BankContextualEventController(
             "recipient90dCount", "recipientBank90dCount", "senderLifetimeCount",
             "senderLifetimeMeanAmount", "senderLifetimeMaxAmount", "distinctRecipientsLifetime",
             "recipientLifetimeCount", "daysSinceLastSender", "daysSinceLastRecipient",
+        )
+        val COUNT_LOG_SOURCES = mapOf(
+            "sender_7d_count_log" to "sender7dCount",
+            "sender_30d_count_log" to "sender30dCount",
+            "sender_90d_count_log" to "sender90dCount",
+            "sender_90d_distinct_recipients_log" to "distinctRecipients90d",
+            "recipient_90d_count_log" to "recipient90dCount",
+            "recipient_bank_90d_count_log" to "recipientBank90dCount",
+            "sender_all_count_log" to "senderLifetimeCount",
+            "sender_all_distinct_recipients_log" to "distinctRecipientsLifetime",
+            "recipient_all_count_log" to "recipientLifetimeCount",
         )
         val FEATURE_FIELDS = setOf(
             "amount_log", "time_bucket", "fund_code", "channel_code", "same_institution", "day_of_week",

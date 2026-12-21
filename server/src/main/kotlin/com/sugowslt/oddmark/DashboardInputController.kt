@@ -51,10 +51,11 @@ class DashboardInputController(
             else -> null
         }
         val bankLatestDate = runCatching { bankEvents.latestDashboardDate() }
+        val bankModel = bankEvents.activeModel()
         val bankReason = when {
             bankLatestDate.isFailure -> "시연 계좌의 이체 이력을 읽을 수 없습니다."
-            !modelHealthy(bankModelUrl) { it["status"]?.stringValue() == "ok" && it["models"]?.get("bank_contextual")?.isString == true } ->
-                "이체 판별 모델에 연결할 수 없습니다."
+            bankModel == null -> "이체 판별 모델의 기준 정보를 읽을 수 없습니다."
+            !modelHealthy(bankModelUrl, bankModel::matchesHealth) -> "이체 판별 모델의 버전을 확인할 수 없습니다."
             else -> null
         }
         return mapOf(
@@ -167,7 +168,8 @@ class DashboardInputController(
             else -> when (status) {
                 409 -> conflict()
                 413 -> issue(413, "insufficient_context", "참조할 이체 이력이 모델 입력 범위를 넘습니다.")
-                else -> issue(status, "model_unavailable", "이체 판별 모델에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.")
+                502 -> issue(status, "model_unavailable", "이체 판별 모델의 결과를 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.")
+                else -> issue(status, "model_unavailable", "이체 판별 모델을 사용할 수 없습니다. 잠시 후 다시 시도해 주세요.")
             }
         }
         val decision = node["decision"]
