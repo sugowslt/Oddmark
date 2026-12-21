@@ -1,0 +1,84 @@
+name: Oddmark CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oddmark-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: Kotlin 서버 빌드와 H2 통합 테스트
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: server
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: 서버 빌드 및 테스트
+        working-directory: server
+        run: sh ./gradlew build --no-daemon --max-workers=2
+      - name: JVM 테스트 실행 건수 확인
+        working-directory: server
+        shell: python
+        run: |
+          from pathlib import Path
+          from xml.etree import ElementTree
+
+          reports = Path("build/test-results/test").glob("TEST-*.xml")
+          suites = [ElementTree.parse(path).getroot() for path in reports]
+          total = sum(int(suite.attrib["tests"]) for suite in suites)
+          skipped = sum(int(suite.attrib["skipped"]) for suite in suites)
+          print(f"JVM tests: {total}, skipped: {skipped}")
+          if total == skipped:
+              raise SystemExit("No JVM tests ran")
+
+  model:
+    name: Python 모델과 공개 시연 데이터 검증
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            tests
+            models
+            reports
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - name: 모델 실행 의존성 설치
+        run: python -m pip install -r requirements.txt
+      - name: 공개 데이터와 합성 입력으로 테스트
+        run: >-
+          python -m unittest
+          tests.test_bank_features
+          tests.test_features
+          tests.test_bank_context_features
+          tests.test_bank_prior_summary
+          tests.test_bank_observable_support
+          tests.test_model_score_explanation
+          tests.test_contextual_release
+          tests.test_release_assets
+          tests.test_window_hybrid_release
+          tests.test_run_demo
+          tests.test_check_release
+      - name: 공개 모델로 시연 점수와 경보 판정 대조
+        run: python scripts/check_release.py
