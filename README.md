@@ -14,6 +14,14 @@ Oddmark는 새 카드 결제와 계좌이체의 이상 징후를 찾는 웹 대�
 
 > 합성 거래로 검증한 프로젝트입니다. 경보는 사람이 추가로 검토할 거래를 표시하며, 실제 금융사의 탐지 성능을 뜻하지 않습니다.
 
+## 모델 응답이 거래 이력과 다르면
+
+합성 이체 3만 원을 공개 HGB 모델에 보낸 뒤, 거래 이력은 그대로 두고 응답에 담긴 90일 이체 건수 특징값만 4건에서 5건에 해당하는 값으로 바꿨습니다. 서버는 판정을 저장하지 않고 HTTP 502를 반환했습니다. 정상 응답으로 다시 요청하면 한 건을 저장하고(201), 같은 요청을 반복하면 기존 판정을 돌려줍니다(200). 세 요청에서 모델은 두 번만 호출됩니다.
+
+[연동 검사](scripts/check_hgb_api.py) · [거래 이력 대조](scripts/smoke_contextual_api.py) · [GitHub Actions](https://github.com/sugowslt/Oddmark/actions/workflows/ci.yml)
+
+[CI 환경](.github/workflows/ci.yml)에서 의존성을 준비하고 `server`에서 `./gradlew bootJar`를 실행한 뒤 저장소 루트에서 `python scripts/check_hgb_api.py`를 실행합니다. 공개 모델과 합성 거래, 격리된 H2만 사용합니다. 카드 모델이나 실제 거래의 탐지 정확도를 검증하는 절차는 아닙니다.
+
 ## 실행
 
 Windows PowerShell, Python 3.14, JDK 17이 필요합니다. 첫 실행에는 Python 패키지와 Gradle 의존성을 내려받으므로 인터넷 연결이 필요합니다.
