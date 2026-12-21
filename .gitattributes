@@ -1,0 +1,2 @@
+# CardFiveClassCodec verifies the exact bytes of this contract, including CRLF.
+/server/src/main/resources/model-contracts/card-fiveclass-v1.json text eol=crlf
